@@ -1,0 +1,155 @@
+// ==========================================
+// MADE BY FORRIXXX
+// ==========================================
+
+version "4.10"
+
+class UniversalChaseCamHandler : EventHandler
+{
+	override void WorldLoaded(WorldEvent e)
+	{
+		for (int i = 0; i < MAXPLAYERS; i++)
+		{
+			if (playeringame[i] && players[i].mo)
+			{
+				PlayerPawn pmo = players[i].mo;
+				
+				let headCam = ChaseCamEye(Actor.Spawn("ChaseCamEye", pmo.pos));
+				if (headCam)
+				{
+					headCam.target = pmo;
+				}
+			}
+		}
+	}
+}
+
+class ChaseCamLayer : Actor
+{
+	Default
+	{
+		+NOINTERACTION;
+		+NOGRAVITY;
+		+DONTSPLASH;
+	}
+}
+
+class ChaseCamEye : Actor
+{
+	ChaseCamLayer layers[10];
+
+	Default
+	{
+		+NOBLOCKMAP;	
+		+NOGRAVITY; 
+		+DONTSPLASH; 
+	}
+
+	override void OnDestroy()
+	{
+		for (int i = 0; i < 10; i++)
+		{
+			if (layers[i]) layers[i].Destroy();
+		}
+		super.OnDestroy();
+	}
+
+	override void Tick()
+	{
+		if (target && target.player)
+		{
+			PlayerPawn playerTarget = PlayerPawn(target);
+			
+			sprite = playerTarget.sprite;
+			frame = playerTarget.frame;
+			
+			playerTarget.scale.y = 0;
+
+			translation = playerTarget.translation;
+
+			double crouchMult = 1.0;
+			
+			if (playerTarget.player)
+			{
+				crouchMult = playerTarget.player.crouchfactor;
+			}
+
+			scale.x = playerTarget.scale.x;
+			
+			scale.y = GetDefaultByType(playerTarget.GetClass()).scale.y * crouchMult;
+
+			int distanceOffset = 12;
+			
+			let cvarY = CVar.GetCVar("cam_offset_y", playerTarget.player);
+			if (cvarY) distanceOffset = cvarY.GetFloat();
+
+			Vector3 viewForward = (Cos(playerTarget.angle), Sin(playerTarget.angle), 0);
+			Vector3 spawnPos = (
+				playerTarget.pos.x - viewForward.x * distanceOffset, 
+				playerTarget.pos.y - viewForward.y * distanceOffset, 
+				playerTarget.pos.z
+			);
+
+			SetOrigin(spawnPos, true);
+			
+			angle = playerTarget.angle;
+			pitch = playerTarget.pitch;
+			roll = playerTarget.roll;
+
+			// Handle Fake 3D layers
+			let cv3d = CVar.GetCVar("cam_fake_3d", playerTarget.player);
+			let cvStep = CVar.GetCVar("cam_3d_thickness", playerTarget.player);
+			bool fake3D = cv3d ? cv3d.GetBool() : true;
+			double step = cvStep ? cvStep.GetFloat() : 0.25;
+
+			for (int i = 0; i < 10; i++)
+			{
+				if (!fake3D)
+				{
+					if (layers[i])
+					{
+						layers[i].Destroy();
+						layers[i] = null;
+					}
+					continue;
+				}
+
+				if (!layers[i])
+				{
+					layers[i] = ChaseCamLayer(Actor.Spawn("ChaseCamLayer", spawnPos));
+				}
+
+				let lr = layers[i];
+				if (lr)
+				{
+					lr.sprite = sprite;
+					lr.frame = frame;
+					lr.translation = translation;
+					lr.scale = scale;
+					lr.angle = angle;
+					lr.pitch = pitch;
+					lr.roll = roll;
+
+					int mult = i + 1;
+					Vector3 layerPos = (
+						spawnPos.x - viewForward.x * (step * mult),
+						spawnPos.y - viewForward.y * (step * mult),
+						spawnPos.z
+					);
+					lr.SetOrigin(layerPos, true);
+				}
+			}
+		}
+		else
+		{
+			Destroy();
+			return;
+		}
+
+		Super.Tick();
+	}
+}
+
+// ==========================================
+// MADE BY FORRIXXX
+// ==========================================

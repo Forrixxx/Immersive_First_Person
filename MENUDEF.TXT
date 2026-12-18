@@ -1,0 +1,17 @@
+// ==========================================
+// MADE BY FORRIXXX
+// ==========================================
+
+AddOptionMenu "OptionsMenu"
+{
+    Submenu "Immersive First Person by Forrixxx", "ImmersiveFirstPerson"
+}
+
+OptionMenu "ImmersiveFirstPerson"
+{
+    Title "Immersive First Person Settings"
+    
+    Slider "Camera Offset: ", "cam_offset_y", 4, 32, 1, 0
+    Option "Fake 3D? ", "cam_fake_3d", "OnOff"
+    Slider "3D Thickness Step: ", "cam_3d_thickness", 0.1, 2.0, 0.05, 2
+}
